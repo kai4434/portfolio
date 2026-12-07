@@ -3,9 +3,175 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Allo</title>
+<title>Kai Zhao</title>
+<meta name="description" content="Kai Zhao – photographs on 35mm film.">
+
+<script>
+/* =====================================================================
+   HIER BEARBEITEN
+   ---------------------------------------------------------------------
+   Jeder Eintrag in "entries" ist eine Zeile in der Liste und eine
+   eigene Unterseite mit Fotos.
+
+   - slug:     kurzer Name ohne Leerzeichen, erscheint im Pfad oben
+               (kaizhao.xyz / portfolio / coast)
+   - title:    großer blauer Titel
+   - sub:      kleiner blauer Link direkt dahinter
+   - details:  schwarzer Text danach
+   - uploaded: Datum (Monat.Tag.Jahr, wie im alten Stil)
+   - photos:   Anzahl der Fotos. Die Seite sucht dann nach
+               images/<slug>/01.jpg, 02.jpg, 03.jpg ...
+   Neuer Eintrag: eine Zeile { ... } kopieren und anpassen.
+   Neueste Einträge nach oben.
+   ===================================================================== */
+window.SITE = {
+  name: "Kai Zhao",
+  nameZh: "赵凯",
+  domain: "kaizhao.xyz",
+  email: "hello@kaizhao.xyz",
+  instagram: "yourhandle",     // ohne @  –  "" zum Ausblenden
+
+  entries: [
+    { slug: "night-walks", title: "Night Walks", sub: "Berlin",        details: "Kodak Portra 800, pushed one stop", uploaded: "12.7.26",  photos: 7 },
+    { slug: "coast",       title: "Coast",       sub: "Liguria",       details: "35mm film, Kodak Gold 200",         uploaded: "11.20.26", photos: 6 },
+    { slug: "portraits",   title: "Portraits",   sub: "friends",       details: "35mm film, Kodak Portra 400, natural light", uploaded: "10.3.26", photos: 8 },
+    { slug: "city",        title: "City",        sub: "Berlin",        details: "Ilford HP5 Plus, black and white",  uploaded: "9.14.26",  photos: 10 },
+    { slug: "roll-014",    title: "Roll 014",    sub: "Minolta X-700", details: "test roll, expired film",           uploaded: "8.2.26",   photos: 5 }
+  ]
+};
+</script>
+
+<style>
+:root{ --blue:#2a00ff; --black:#000; }
+*{box-sizing:border-box}
+html{background:#fff;color:var(--black);-webkit-text-size-adjust:100%}
+body{margin:0;padding:14px 18px 80px;font-family:Arial,"Helvetica Neue",Helvetica,sans-serif}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* path, always on top */
+.path{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:14px;color:var(--blue);margin-bottom:14px}
+.path span{color:var(--blue)}
+
+/* header in the blue Helvetica style */
+.top{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:0 24px;align-items:start;
+  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700;color:var(--blue);
+  font-size:24px;line-height:1.1;letter-spacing:-.01em;
+}
+.top a{color:var(--blue)}
+.zh{display:block;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;font-weight:700}
+.contact-lines{display:block;margin-top:6px;font-size:12px;font-weight:700;line-height:1.35;letter-spacing:0}
+
+/* old link list */
+main{margin-top:72px}
+.list{list-style:none;margin:0;padding:0}
+.list li{margin:0 0 26px;font-size:17px;line-height:1.35}
+.t{font-size:23px}
+.dash{color:var(--black)}
+
+/* series page */
+.photos{display:flex;flex-direction:column;align-items:flex-start;gap:28px;margin-top:40px}
+.photos figure{margin:0;width:min(100%,760px)}
+.photos img{display:block;width:100%;height:auto}
+.photos figcaption{font-size:13px;margin-top:6px}
+.ph{width:100%;aspect-ratio:3/2;background:#e9e9e9;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px;color:#777}
+
+.plain p{font-size:17px;line-height:1.35;margin:0 0 26px}
+
+@media (max-width:640px){
+  body{padding:12px 14px 60px}
+  .top{font-size:18px;gap:0 12px}
+  .contact-lines{font-size:11px}
+  main{margin-top:48px}
+  .t{font-size:20px}
+  .list li{font-size:15px}
+}
+</style>
 </head>
 <body>
-<p>Allo</p>
+<div class="path" id="path"></div>
+<header class="top" id="top"></header>
+<main id="main"></main>
+
+<script>
+(() => {
+  const S = window.SITE;
+  const $path = document.getElementById("path");
+  const $top = document.getElementById("top");
+  const $main = document.getElementById("main");
+  const pad = n => String(n).padStart(2, "0");
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // header
+  const contact = [
+    S.email && `<a href="mailto:${esc(S.email)}">${esc(S.email)}</a>`,
+    S.instagram && `<a href="https://www.instagram.com/${esc(S.instagram)}/" rel="noopener">→ Instagram</a>`
+  ].filter(Boolean).join("<br>");
+  $top.innerHTML = `
+    <div><a href="#/">${esc(S.name)}<span class="zh">${esc(S.nameZh)}</span></a></div>
+    <div><a href="#/">Portfolio</a></div>
+    <div><a href="#/contact">Contact</a><span class="contact-lines">${contact}</span></div>`;
+
+  function setPath(parts) {
+    // parts: [[label, href], ...]
+    const all = [[S.domain, "#/"], ...parts];
+    $path.innerHTML = all.map(([l, h], i) =>
+      i === all.length - 1 ? `<span>${esc(l)}</span>` : `<a href="${h}">${esc(l)}</a>`
+    ).join(" / ");
+  }
+
+  function line(e) {
+    const n = e.photos || 0;
+    return `<li><a class="t" href="#/${esc(e.slug)}">${esc(e.title)}</a><span class="dash t">-</span> ` +
+      (e.sub ? `<a href="#/${esc(e.slug)}">${esc(e.sub)}</a>, ` : "") +
+      [e.details, n ? `${n} photos` : "", e.uploaded ? `uploaded ${e.uploaded}` : ""].filter(Boolean).map(esc).join(", ") +
+      `</li>`;
+  }
+
+  function home() {
+    setPath([["portfolio", "#/"]]);
+    document.title = S.name;
+    $main.innerHTML = `<ul class="list">${S.entries.map(line).join("")}</ul>`;
+  }
+
+  function series(e) {
+    setPath([["portfolio", "#/"], [e.slug, "#/" + e.slug]]);
+    document.title = `${e.title} – ${S.name}`;
+    const figs = Array.from({ length: e.photos || 0 }, (_, i) => {
+      const src = `images/${e.slug}/${pad(i + 1)}.jpg`;
+      return `<figure><img src="${src}" alt="${esc(e.title)}, photo ${i + 1}" loading="lazy" data-src="${src}"><figcaption>${pad(i + 1)}</figcaption></figure>`;
+    }).join("");
+    $main.innerHTML = `<ul class="list">${line(e)}</ul><div class="photos">${figs}</div>`;
+    // missing photo -> grey box with the expected file name
+    $main.querySelectorAll(".photos img").forEach(img => img.addEventListener("error", () => {
+      const d = document.createElement("div");
+      d.className = "ph"; d.textContent = "add " + img.dataset.src;
+      img.replaceWith(d);
+    }, { once: true }));
+  }
+
+  function contactPage() {
+    setPath([["contact", "#/contact"]]);
+    document.title = `Contact – ${S.name}`;
+    $main.innerHTML = `<div class="plain">
+      ${S.email ? `<p><span class="t" style="color:var(--blue)">Email</span><span class="t">-</span> <a href="mailto:${esc(S.email)}">${esc(S.email)}</a></p>` : ""}
+      ${S.instagram ? `<p><span class="t" style="color:var(--blue)">Instagram</span><span class="t">-</span> <a href="https://www.instagram.com/${esc(S.instagram)}/" rel="noopener">@${esc(S.instagram)}</a></p>` : ""}
+    </div>`;
+  }
+
+  function route() {
+    const slug = location.hash.replace(/^#\/?/, "");
+    if (!slug) return home();
+    if (slug === "contact") return contactPage();
+    const e = S.entries.find(x => x.slug === slug);
+    e ? series(e) : home();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", route);
+  route();
+})();
+</script>
 </body>
 </html>
