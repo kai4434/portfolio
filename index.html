@@ -163,7 +163,7 @@ body.has-overview .gallery{margin-top:140px}
   // header
   const contact = [
     S.email && `<a href="mailto:${esc(S.email)}">${esc(S.email)}</a>`,
-    S.instagram && `<a href="https://www.instagram.com/${esc(S.instagram)}/" rel="noopener">→ Instagram</a>`
+    S.instagram && `<a href="https://www.instagram.com/${esc(S.instagram)}/" rel="noopener">@${esc(S.instagram)}</a>`
   ].filter(Boolean).join("<br>");
   document.getElementById("side").innerHTML =
     `<a class="hero" href="#/" aria-label="${esc(S.name)} – home"><img src="images/hero.jpg" alt="Plate with cutlery, black and white film photo" width="1600" height="1072"><span class="zh">${esc(S.nameZh)}</span></a>`;
@@ -194,9 +194,7 @@ body.has-overview .gallery{margin-top:140px}
     setPath([["portfolio", "#/"]]);
     document.title = S.nameZh;
     $main.innerHTML = `<ul class="list">${S.entries.map(line).join("")}</ul>`;
-    // scroll down past the list: every photo, like the Portfolio page
-    document.body.classList.add("has-overview");
-    fillOverview(false);
+
   }
 
   const $gallery = document.getElementById("gallery");
