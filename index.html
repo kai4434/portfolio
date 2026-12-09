@@ -35,13 +35,13 @@ window.SITE = {
   name: "Kai Zhao",
   nameZh: "赵凯",
   domain: "kaizhao.xyz",
-  email: "zhaokai2003@gmail.com",
-  instagram: "",               // ohne @  –  "" zum Ausblenden
+  email: "k.kaizhaoo@gmail.com",
+  instagram: "_kaizhao_",               // ohne @  –  "" zum Ausblenden
 
   entries: [
     { slug: "stykkisholmur", title: "65.0750° N, 22.7300° W", sub: "Stykkishólmur", href: "", details: "image files", uploaded: "3.15.26", photos: 18 },
     { slug: "camogli",       title: "44.3486° N, 9.1547° E", sub: "Camogli", href: "", details: "image files", uploaded: "11.3.26", photos: 13 },
-    { slug: "yangshuo",      title: "24.7781° N, 110.4966° E", sub: "Yangshuo 阳朔",href: "", details: "image files", uploaded: "7.3.26", photos: 8 },
+    { slug: "yangshuo",      title: "24.7781° N, 110.4966° E", sub: "Yangshuo 阳朔",href: "", details: "image files", uploaded: "7.3.26", photos: 7 },
     { slug: "hongkong",      title: "22.2855° N, 114.1577° E", sub: "Hong Kong 香港", href: "", details: "image files", uploaded: "7.10.26", photos: 9 },
     { slug: "teneriffa",     title: "28.2916° N, 16.6291° W", sub: "Tenerife", href: "", details: "image files", uploaded: "10.7.25", photos: 15 },
     { slug: "matterhorn",    title: "45.9763° N, 7.6586° E", sub: "Matterhorn", href: "", details: "image files", uploaded: "10.15.25", photos: 4 }
@@ -103,10 +103,19 @@ body.is-series .gallery{display:flex;flex-direction:column;justify-content:cente
 .gfoot{position:fixed;left:18px;right:18px;bottom:12px;display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:end;
   font-size:10px;line-height:1.3;letter-spacing:.04em;text-transform:uppercase;color:var(--black);background:#fff}
 .gfoot .r{text-align:right}
+/* overview (Portfolio): every photo as a small tile with its file name above, like a contact sheet */
+body.is-overview .gallery,body.has-overview .gallery{display:block;min-height:0}
+body.has-overview .gallery{margin-top:140px}
+.ohead{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 14px;margin-top:40px;
+  font-size:10px;line-height:1.3;letter-spacing:.04em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:40px 14px;margin-top:64px;align-items:end}
+.grid button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;text-align:left;font:inherit;color:inherit}
+.grid .fn{display:block;margin-bottom:8px;font-size:9px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;background:#f4f4f4}
 /* big view when a photo is clicked */
 .lb{position:fixed;inset:0;z-index:10;background:#fff;display:none;align-items:center;justify-content:center;cursor:zoom-out}
 .lb.on{display:flex}
-.lb img{max-width:92vw;max-height:86vh;width:auto;height:auto}
+.lb img{max-width:92vw;max-height:86vh;width:auto;height:auto;transform-origin:0 0;will-change:transform}
 .lb .cap{position:fixed;left:18px;bottom:12px;font-size:10px;letter-spacing:.04em;text-transform:uppercase}
 
 .plain p{font-size:17px;line-height:1.35;margin:0 0 26px}
@@ -126,6 +135,7 @@ body.is-series .gallery{display:flex;flex-direction:column;justify-content:cente
   .strip img,.ph{height:20vh}
   .gfoot{left:14px;right:14px;grid-template-columns:1fr auto;}
   .gfoot .r{grid-column:1 / -1;text-align:left}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 10px;margin-top:40px}
 }
 </style>
 </head>
@@ -159,7 +169,7 @@ body.is-series .gallery{display:flex;flex-direction:column;justify-content:cente
     `<a class="hero" href="#/" aria-label="${esc(S.name)} – home"><img src="images/hero.jpg" alt="Plate with cutlery, black and white film photo" width="1600" height="1072"><span class="zh">${esc(S.nameZh)}</span></a>`;
   $top.innerHTML = `
     <div><a class="star" href="#/" aria-label="Home"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon fill="currentColor" points="50,3 61,38 98,38 68,60 79,96 50,74 21,96 32,60 2,38 39,38"/></svg></a></div>
-    <div><a href="#/">Portfolio</a></div>
+    <div><a href="#/portfolio">Portfolio</a></div>
     <div><a href="#/contact">Contact</a><span class="contact-lines">${contact}</span></div>`;
 
   function setPath(parts) {
@@ -184,18 +194,53 @@ body.is-series .gallery{display:flex;flex-direction:column;justify-content:cente
     setPath([["portfolio", "#/"]]);
     document.title = S.nameZh;
     $main.innerHTML = `<ul class="list">${S.entries.map(line).join("")}</ul>`;
+    // scroll down past the list: every photo, like the Portfolio page
+    document.body.classList.add("has-overview");
+    fillOverview(false);
   }
 
   const $gallery = document.getElementById("gallery");
   const $lb = document.getElementById("lb");
-  let current = [];   // photo sources of the open series
+  let current = [];   // photo sources of the open series / overview
+  let names = [];     // their file names, e.g. 150326_3.JPG
   let lbIndex = -1;
+  // artistic numbering: date of the series (DDMMYY) + running number, e.g. 3.15.26 -> 150326_1.JPG
+  const ddmmyy = u => { const [m, d, y] = String(u || "").split("."); return d ? pad(d) + pad(m) + pad(y) : "000000"; };
+  const fileName = (e, i) => `${ddmmyy(e.uploaded)}_${i + 1}.JPG`;
+  const photosOf = e => Array.from({ length: e.photos || 0 }, (_, i) => `images/${e.slug}/${pad(i + 1)}.jpg`);
+  const thumbSrc = src => src.replace(/\/([^/]+)$/, "/t/$1");
+
+  function overview() {
+    setPath([["overview", "#/portfolio"]]);
+    document.title = `Overview – ${S.nameZh}`;
+    document.body.classList.add("is-series", "is-overview");
+    fillOverview(true);
+  }
+  // all photos as a contact sheet; also shown below the link list on the start page
+  function fillOverview(withFoot) {
+    current = []; names = [];
+    S.entries.forEach(e => photosOf(e).forEach((src, i) => { current.push(src); names.push(fileName(e, i)); }));
+    const years = S.entries.map(e => String(e.uploaded || "").split(".")[2]).filter(Boolean).map(y => 2000 + +y);
+    const first = years.length ? Math.min(...years) : "";
+    const tiles = current.map((src, i) =>
+      `<button type="button" data-i="${i}" aria-label="${esc(names[i])}"><span class="fn">${esc(names[i])}</span><img src="${thumbSrc(src)}" alt="${esc(names[i])}" width="480" height="320" loading="lazy" decoding="async"></button>`
+    ).join("");
+    $gallery.innerHTML =
+      `<div class="ohead"><span>Overview<br>${current.length} images</span><span>${first}–<br>ongoing</span></div>
+       <div class="grid" id="grid">${tiles}</div>` +
+      (withFoot ? `<div class="gfoot"><span>Catalogued works</span><a href="#/">(Back)</a><span class="r">Overview</span></div>` : "");
+    document.getElementById("grid").addEventListener("click", ev => {
+      const b = ev.target.closest("button[data-i]");
+      if (b) openLb(+b.dataset.i, true);
+    });
+  }
 
   function series(e) {
     setPath([["portfolio", "#/"], [e.title, "#/" + e.slug]]);
     document.title = `${e.title} – ${S.nameZh}`;
     document.body.classList.add("is-series");
-    current = Array.from({ length: e.photos || 0 }, (_, i) => `images/${e.slug}/${pad(i + 1)}.jpg`);
+    current = photosOf(e);
+    names = current.map((_, i) => fileName(e, i));
     const items = current.map((src, i) =>
       `<button type="button" data-i="${i}" aria-label="Photo ${i + 1} of ${current.length}"><img src="${src}" alt="${esc(e.title)}, photo ${i + 1}" width="1600" height="1072" data-src="${src}"></button>`
     ).join("");
@@ -216,7 +261,7 @@ body.is-series .gallery{display:flex;flex-direction:column;justify-content:cente
     }, { passive: false });
     strip.addEventListener("click", ev => {
       const b = ev.target.closest("button[data-i]");
-      if (b) openLb(+b.dataset.i);
+      if (b) openLb(+b.dataset.i, true);
     });
     // missing photo -> grey box with the expected file name
     strip.querySelectorAll("img").forEach(img => img.addEventListener("error", () => {
@@ -226,16 +271,55 @@ body.is-series .gallery{display:flex;flex-direction:column;justify-content:cente
     }, { once: true }));
   }
 
-  function openLb(i) {
-    lbIndex = (i + current.length) % current.length;
-    $lb.innerHTML = `<img src="${current[lbIndex]}" alt="Photo ${lbIndex + 1}"><span class="cap">${pad(lbIndex + 1)} / ${pad(current.length)}</span>`;
-    $lb.classList.add("on");
+  // zoom: the clicked photo grows from its place in the strip to full size (and back on close)
+  const ZOOM = { duration: 420, easing: "cubic-bezier(.2,.7,.1,1)" };
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const thumbOf = i => $gallery.querySelector(`button[data-i="${i}"] img`);
+  function zoomFrames(img, thumb) {
+    const a = thumb.getBoundingClientRect(), b = img.getBoundingClientRect();
+    if (!a.width || !b.width) return null;
+    return [
+      { transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})` },
+      { transform: "none" }
+    ];
   }
-  function closeLb() { $lb.classList.remove("on"); $lb.innerHTML = ""; lbIndex = -1; }
-  $lb.addEventListener("click", closeLb);
+  let closing = false;
+  function openLb(i, zoom) {
+    lbIndex = (i + current.length) % current.length;
+    $lb.innerHTML = `<img src="${current[lbIndex]}" alt="Photo ${lbIndex + 1}"><span class="cap">${esc(names[lbIndex] || "")}&nbsp;&nbsp;${pad(lbIndex + 1)} / ${pad(current.length)}</span>`;
+    $lb.classList.add("on");
+    const img = $lb.querySelector("img"), thumb = thumbOf(lbIndex);
+    if (!zoom || calm || !thumb) return;
+    let started = false;
+    const go = () => {
+      if (started) return; started = true;
+      img.style.opacity = "";
+      const f = zoomFrames(img, thumb);
+      if (!f) return;
+      thumb.style.visibility = "hidden";
+      img.animate(f, ZOOM);
+      setTimeout(() => { if (lbIndex < 0 || !closing) thumb.style.visibility = ""; }, ZOOM.duration + 50);
+      $lb.querySelector(".cap").animate([{ opacity: 0 }, { opacity: 1 }], ZOOM);
+    };
+    if (img.complete && img.naturalWidth) go(); // already loaded in the strip: zoom right away
+    else { img.style.opacity = "0"; img.addEventListener("load", go, { once: true }); setTimeout(() => { img.style.opacity = ""; started = true; }, 400); }
+  }
+  function closeLb(animated) {
+    if (lbIndex < 0 || closing) return;
+    const img = $lb.querySelector("img"), thumb = thumbOf(lbIndex);
+    const done = () => { if (!closing && lbIndex < 0) return; closing = false; if (thumb) thumb.style.visibility = ""; $lb.classList.remove("on"); $lb.innerHTML = ""; lbIndex = -1; };
+    const f = animated && !calm && img && thumb ? zoomFrames(img, thumb) : null;
+    if (!f) return done();
+    closing = true;
+    thumb.style.visibility = "hidden";
+    img.animate(f.slice().reverse(), { ...ZOOM, fill: "forwards" }).finished.then(done, done);
+    setTimeout(() => { if (closing) done(); }, ZOOM.duration + 150); // safety net if the animation never reports back
+    $lb.querySelector(".cap").animate([{ opacity: 1 }, { opacity: 0 }], { ...ZOOM, fill: "forwards" });
+  }
+  $lb.addEventListener("click", () => closeLb(true));
   document.addEventListener("keydown", ev => {
     if (lbIndex < 0) return;
-    if (ev.key === "Escape") closeLb();
+    if (ev.key === "Escape") closeLb(true);
     if (ev.key === "ArrowRight") openLb(lbIndex + 1);
     if (ev.key === "ArrowLeft") openLb(lbIndex - 1);
   });
@@ -250,12 +334,13 @@ body.is-series .gallery{display:flex;flex-direction:column;justify-content:cente
   }
 
   function route() {
-    document.body.classList.remove("is-series");
+    document.body.classList.remove("is-series", "is-overview", "has-overview");
     $gallery.innerHTML = "";
     closeLb();
     const slug = location.hash.replace(/^#\/?/, "");
     if (!slug) return home();
     if (slug === "contact") return contactPage();
+    if (slug === "portfolio") { overview(); window.scrollTo(0, 0); return; }
     const e = S.entries.find(x => x.slug === slug);
     e ? series(e) : home();
     window.scrollTo(0, 0);
