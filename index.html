@@ -53,6 +53,9 @@ window.SITE = {
 <style>
 :root{ --blue:#2a00ff; --black:#000; --bg:#fff; --font:"Helvetica Neue",Helvetica,Arial,sans-serif; }
 *{box-sizing:border-box}
+/* mouse pointer: a globe, blue on white pages, white on blue pages */
+html,html *{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'24'%20height%3D'24'%20viewBox%3D'0%200%2032%2032'%3E%3Cg%20fill%3D'none'%20stroke-linecap%3D'round'%3E%3Cg%20stroke%3D'%23fff'%20stroke-width%3D'4'%3E%3Ccircle%20cx%3D'16'%20cy%3D'16'%20r%3D'13'%2F%3E%3Cellipse%20cx%3D'16'%20cy%3D'16'%20rx%3D'5'%20ry%3D'13'%2F%3E%3Cellipse%20cx%3D'16'%20cy%3D'16'%20rx%3D'10'%20ry%3D'13'%2F%3E%3Cpath%20d%3D'M3%2016H29M5.5%209.5Q16%2013.5%2026.5%209.5M5.5%2022.5Q16%2018.5%2026.5%2022.5'%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D'%232a00ff'%20stroke-width%3D'2'%3E%3Ccircle%20cx%3D'16'%20cy%3D'16'%20r%3D'13'%2F%3E%3Cellipse%20cx%3D'16'%20cy%3D'16'%20rx%3D'5'%20ry%3D'13'%2F%3E%3Cellipse%20cx%3D'16'%20cy%3D'16'%20rx%3D'10'%20ry%3D'13'%2F%3E%3Cpath%20d%3D'M3%2016H29M5.5%209.5Q16%2013.5%2026.5%209.5M5.5%2022.5Q16%2018.5%2026.5%2022.5'%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E") 12 12,auto !important}
+html.inv,html.inv *{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'24'%20height%3D'24'%20viewBox%3D'0%200%2032%2032'%3E%3Cg%20fill%3D'none'%20stroke-linecap%3D'round'%3E%3Cg%20stroke%3D'%232a00ff'%20stroke-width%3D'4'%3E%3Ccircle%20cx%3D'16'%20cy%3D'16'%20r%3D'13'%2F%3E%3Cellipse%20cx%3D'16'%20cy%3D'16'%20rx%3D'5'%20ry%3D'13'%2F%3E%3Cellipse%20cx%3D'16'%20cy%3D'16'%20rx%3D'10'%20ry%3D'13'%2F%3E%3Cpath%20d%3D'M3%2016H29M5.5%209.5Q16%2013.5%2026.5%209.5M5.5%2022.5Q16%2018.5%2026.5%2022.5'%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D'%23fff'%20stroke-width%3D'2'%3E%3Ccircle%20cx%3D'16'%20cy%3D'16'%20r%3D'13'%2F%3E%3Cellipse%20cx%3D'16'%20cy%3D'16'%20rx%3D'5'%20ry%3D'13'%2F%3E%3Cellipse%20cx%3D'16'%20cy%3D'16'%20rx%3D'10'%20ry%3D'13'%2F%3E%3Cpath%20d%3D'M3%2016H29M5.5%209.5Q16%2013.5%2026.5%209.5M5.5%2022.5Q16%2018.5%2026.5%2022.5'%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E") 12 12,auto !important}
 html{background:var(--bg);color:var(--black);-webkit-text-size-adjust:100%}
 /* series pages: blue and white swapped (blue page, white text) */
 html.inv{--bg:#2a00ff;--blue:#fff;--black:#fff}
@@ -116,14 +119,22 @@ body.has-overview .gallery{margin-top:140px}
 .grid .fn{display:block;margin-bottom:8px;font-size:9px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grid img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;background:#f4f4f4}
 /* overview as a floating mind map: photos as nodes, lines for their connections, bubble lens under the mouse */
-.map{position:relative;height:calc(100vh - 170px);height:calc(100svh - 170px);margin:28px -18px 0;overflow:hidden;touch-action:pan-y}
+/* the map fills the whole window behind the header and footer, so it never shows an edge */
+.map{position:fixed;inset:0;z-index:0;overflow:hidden;touch-action:pan-y}
+body.is-overview .path,body.is-overview .top{position:relative;z-index:70}
+body.is-overview .gfoot{z-index:70;background:none}
 .map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .map line{stroke:currentColor;stroke-width:.6;opacity:.55}
-.map .node{position:absolute;left:0;top:0;width:var(--nw,46px);padding:0;border:0;background:none;cursor:zoom-in;transform-origin:50% 50%;will-change:transform}
+.map{--nb:46px}.map .node{position:absolute;left:0;top:0;width:var(--nw,46px);padding:0;border:0;background:none;cursor:zoom-in;transform-origin:50% 50%;will-change:transform}
 .map .node img{display:block;width:100%;height:auto}
+.zoom{position:absolute;top:118px;right:18px;z-index:60;display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.04em}
+.zoom button{width:28px;height:28px;padding:0;border:1px solid currentColor;border-radius:50%;background:none;color:inherit;font:inherit;font-size:17px;line-height:1;cursor:pointer}
+.zoom button:hover{background:var(--black);color:var(--bg)}
+
+.map.grab{cursor:grab}.map.grabbing{cursor:grabbing}
 .map .lab{position:absolute;left:0;top:0;font-size:11px;letter-spacing:.02em;white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%)}
 /* big view when a photo is clicked */
-.lb{position:fixed;inset:0;z-index:10;background:var(--bg);color:var(--black);display:none;align-items:center;justify-content:center;cursor:zoom-out}
+.lb{position:fixed;inset:0;z-index:100;background:var(--bg);color:var(--black);display:none;align-items:center;justify-content:center;cursor:zoom-out}
 .lb.on{display:flex}
 .lb img{max-width:92vw;max-height:86vh;width:auto;height:auto;transform-origin:0 0;will-change:transform}
 .lb .cap{position:fixed;left:18px;bottom:12px;font-size:10px;letter-spacing:.04em;text-transform:uppercase}
@@ -146,8 +157,8 @@ body.has-overview .gallery{margin-top:140px}
   .gfoot{left:14px;right:14px;grid-template-columns:1fr auto;}
   .gfoot .r{grid-column:1 / -1;text-align:left}
   .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 10px;margin-top:40px}
-  .map{margin:20px -14px 0;height:calc(100svh - 150px)}
-  .map .node{--nw:30px}
+  .zoom{top:122px;right:14px}
+  .map{--nb:30px}
   .map .lab{font-size:9px}
 }
 </style>
@@ -235,8 +246,11 @@ body.has-overview .gallery{margin-top:140px}
   function mindMap() {
     current = []; names = [];
     const nodes = [];
+    // mixed sizes: a few big photos, many medium, some small (fixed per photo, so it looks the same on every visit)
+    const sizeOf = i => { const r = (Math.sin(i * 12.9898 + 78.233) * 43758.5453) % 1, u = Math.abs(r), v = Math.abs((r * 7.31) % 1);
+      return u < 0.15 ? 1.7 + v * 0.5 : u < 0.6 ? 0.9 + v * 0.35 : 0.5 + v * 0.3; };
     S.entries.forEach((e, si) => photosOf(e).forEach((src, i) => {
-      nodes.push({ s: si, k: i, x: 0, y: 0, vx: 0, vy: 0, ph: Math.random() * 6.28, sig: null });
+      nodes.push({ s: si, k: i, x: 0, y: 0, vx: 0, vy: 0, ph: Math.random() * 6.28, sig: null, sz: sizeOf(nodes.length) });
       current.push(src); names.push(fileName(e, i));
     }));
     const edges = [], has = new Set();
@@ -246,9 +260,9 @@ body.has-overview .gallery{margin-top:140px}
       if (n2 && n2.s === n.s && n.k % 3 === 0) tie(i, i + 2, 90); });
 
     $gallery.innerHTML =
-      `<div class="map" id="map"><svg aria-hidden="true"></svg>` +
+      `<div class="map" id="map"><svg aria-hidden="true"></svg><div class="zoom"><button type="button" data-z="-1" aria-label="Zoom out">−</button><button type="button" data-z="1" aria-label="Zoom in">+</button></div>` +
       S.entries.map((e, si) => `<span class="lab" data-s="${si}">(${si + 1}) ${esc(e.sub || e.title)}</span>`).join("") +
-      current.map((src, i) => `<button type="button" class="node" data-i="${i}" aria-label="${esc(names[i])}"><img src="${thumbSrc(src)}" alt="${esc(names[i])}" width="480" height="320" decoding="async"></button>`).join("") +
+      current.map((src, i) => `<button type="button" class="node" data-i="${i}" style="--nw:calc(var(--nb) * ${nodes[i].sz.toFixed(2)})" aria-label="${esc(names[i])}"><img src="${thumbSrc(src)}" alt="${esc(names[i])}" width="480" height="320" decoding="async"></button>`).join("") +
       `</div><div class="gfoot"><span>Catalogued works, ${current.length} images</span><a href="#/">(Back)</a><span class="r">Overview</span></div>`;
     const map = document.getElementById("map"), svg = map.querySelector("svg");
     const btns = [...map.querySelectorAll(".node")], labs = [...map.querySelectorAll(".lab")];
@@ -259,7 +273,9 @@ body.has-overview .gallery{margin-top:140px}
     // start: each series around its own spot on a wave across the screen
     let W = map.clientWidth, H = map.clientHeight;
     const nS = S.entries.length;
-    const anchor = si => ({ x: W * (0.12 + 0.76 * (nS > 1 ? si / (nS - 1) : 0.5)), y: H * (0.5 + (si % 2 ? 0.2 : -0.2)) });
+    const anchor = si => { const q = nS > 1 ? si / (nS - 1) : 0.5, side = si % 2 ? 1 : -1;
+      return H > W * 1.2 ? { x: W * (0.5 + side * 0.2), y: 170 + (H - 250) * q }          // phone upright: groups go down the screen
+                         : { x: W * (0.12 + 0.76 * q), y: 100 + (H - 100) * (0.5 + side * 0.2) }; };
     nodes.forEach(n => { const a = anchor(n.s); n.x = a.x + (Math.random() - 0.5) * 120; n.y = a.y + (Math.random() - 0.5) * 120; });
     addEventListener("resize", () => { W = map.clientWidth; H = map.clientHeight; });
 
@@ -288,7 +304,24 @@ body.has-overview .gallery{margin-top:140px}
     let mx = -1e4, my = -1e4, lens = 0;
     map.addEventListener("pointermove", ev => { const r = map.getBoundingClientRect(); mx = ev.clientX - r.left; my = ev.clientY - r.top; });
     map.addEventListener("pointerleave", () => { mx = my = -1e4; });
-    map.addEventListener("click", ev => { const b = ev.target.closest("button[data-i]"); if (b) openLb(+b.dataset.i, true); });
+    // zoom with + / −: Z is the target, Zc follows it smoothly; (vx, vy) = map point in the middle of the view
+    const STEPS = [0.5, 0.7, 1, 1.5, 2.25, 3.4, 5];
+    let zi = 2, Z = 1, Zc = 1, vx = W / 2, vy = H / 2;
+
+    const setZoom = d => { zi = Math.max(0, Math.min(STEPS.length - 1, zi + d)); Z = STEPS[zi];
+      map.classList.toggle("grab", Z > 1); map.style.touchAction = Z > 1 ? "none" : "";
+      if (Z <= 1) { vx = W / 2; vy = H / 2; } };
+    map.querySelector(".zoom").addEventListener("click", ev => { const b = ev.target.closest("button[data-z]"); if (b) { ev.stopPropagation(); setZoom(+b.dataset.z); } });
+    // drag the map to move around when zoomed in
+    let drag = null, moved = false;
+    map.addEventListener("pointerdown", ev => { if (ev.target.closest(".zoom")) return; drag = { x: ev.clientX, y: ev.clientY, vx, vy }; moved = false; });
+    addEventListener("pointermove", ev => { if (!drag || Z <= 1) return;
+      const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+      if (!moved && Math.hypot(dx, dy) < 5) return;
+      moved = true; map.classList.add("grabbing"); mx = my = -1e4;
+      vx = Math.max(0, Math.min(W, drag.vx - dx / Zc)); vy = Math.max(0, Math.min(H, drag.vy - dy / Zc)); });
+    addEventListener("pointerup", () => { drag = null; map.classList.remove("grabbing"); });
+    map.addEventListener("click", ev => { if (moved) { moved = false; return; } const b = ev.target.closest("button[data-i]"); if (b) openLb(+b.dataset.i, true); });
 
     let t = 0;
     const tick = () => {
@@ -303,7 +336,7 @@ body.has-overview .gallery{margin-top:140px}
         for (let j = i + 1; j < nodes.length; j++) {
           const m = nodes[j]; let dx = n.x - m.x, dy = n.y - m.y; let d2 = dx * dx + dy * dy || 1;
           if (d2 > 60000) continue;
-          const f = rep / d2 / Math.sqrt(d2); n.vx += dx * f; n.vy += dy * f; m.vx -= dx * f; m.vy -= dy * f;
+          const f = rep * (n.sz + m.sz) * 0.5 / d2 / Math.sqrt(d2); n.vx += dx * f; n.vy += dy * f; m.vx -= dx * f; m.vy -= dy * f;
         }
         const a = anchor(n.s);
         n.vx += (a.x - n.x) * 0.004 + Math.sin(t * 0.7 + n.ph) * 0.05;
@@ -313,21 +346,23 @@ body.has-overview .gallery{margin-top:140px}
         const dx = m.x - n.x, dy = m.y - n.y, d = Math.hypot(dx, dy) || 1, f = (d - (small ? len * 0.6 : len)) * k;
         n.vx += dx / d * f; n.vy += dy / d * f; m.vx -= dx / d * f; m.vy -= dy / d * f; });
       nodes.forEach(n => { n.vx *= 0.9; n.vy *= 0.9; n.x += n.vx; n.y += n.vy;
-        n.x = Math.max(30, Math.min(W - 30, n.x)); n.y = Math.max(24, Math.min(H - 24, n.y)); });
+        n.x = Math.max(30, Math.min(W - 30, n.x)); n.y = Math.max(small ? 120 : 150, Math.min(H - 50, n.y)); });
       // lens on the shown positions
+      Zc += (Z - Zc) * 0.15; if (Math.abs(Z - Zc) < 0.001) Zc = Z;
       nodes.forEach((n, i) => {
-        let dx = n.x - mx, dy = n.y - my, d = Math.hypot(dx, dy), s = 1, px = n.x, py = n.y;
-        if (d < R) { const u = d / R, nd = R * 3 * u / (2 * u + 1); s = 1 + 2.4 * (1 - u) * (1 - u);
+        const sx = W / 2 + (n.x - vx) * Zc, sy = H / 2 + (n.y - vy) * Zc;
+        let dx = sx - mx, dy = sy - my, d = Math.hypot(dx, dy), s = Zc, px = sx, py = sy;
+        if (d < R) { const u = d / R, nd = R * 3 * u / (2 * u + 1); s = Zc * (1 + 2.4 * (1 - u) * (1 - u));
           px = mx + (d ? dx / d * nd : 0); py = my + (d ? dy / d * nd : 0); }
         n.px = px; n.py = py;
-        const st = btns[i].style; st.transform = `translate(${px}px,${py}px) translate(-50%,-50%) scale(${s.toFixed(3)})`; st.zIndex = s > 1.05 ? Math.round(s * 10) : "";
+        const st = btns[i].style; st.transform = `translate(${px}px,${py}px) translate(-50%,-50%) scale(${s.toFixed(3)})`; st.zIndex = s > Zc * 1.05 ? Math.round(s / Zc * 10) : "";
       });
       edges.forEach(({ a, b, el }) => { const n = nodes[a], m = nodes[b];
         el.setAttribute("x1", n.px.toFixed(1)); el.setAttribute("y1", n.py.toFixed(1)); el.setAttribute("x2", m.px.toFixed(1)); el.setAttribute("y2", m.py.toFixed(1)); });
       // series names float with their group, a little outside it
       labs.forEach((l, si) => { let sx = 0, sy = 0, c = 0; nodes.forEach(n => { if (n.s === si) { sx += n.px; sy += n.py; c++; } });
         if (!c) return; sx /= c; sy /= c; const oy = sy < H / 2 ? -1 : 1;
-        l.style.transform = `translate(${sx.toFixed(1)}px,${(sy + oy * (small ? 60 : 95)).toFixed(1)}px) translate(-50%,-50%)`; });
+        l.style.transform = `translate(${sx.toFixed(1)}px,${(sy + oy * (small ? 60 : 95) * Math.sqrt(Zc)).toFixed(1)}px) translate(-50%,-50%)`; });
     };
     tick();
   }
