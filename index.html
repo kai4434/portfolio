@@ -190,9 +190,9 @@ body.is-overview .gfoot{z-index:70;background:none}
     S.instagram && `<a href="https://www.instagram.com/${esc(S.instagram)}/" rel="noopener">@${esc(S.instagram)}</a>`
   ].filter(Boolean).join("<br>");
   document.getElementById("side").innerHTML =
-    `<a class="hero" href="#/" aria-label="${esc(S.name)} – home"><img src="images/hero.jpg" alt="Plate with cutlery, black and white film photo" width="1600" height="1072"><span class="zh">${esc(S.nameZh)}</span></a>`;
+    `<a class="hero" href="#/index" aria-label="${esc(S.name)} – home"><img src="images/hero.jpg" alt="Plate with cutlery, black and white film photo" width="1600" height="1072"><span class="zh">${esc(S.nameZh)}</span></a>`;
   $top.innerHTML = `
-    <div><a class="star" href="#/" aria-label="Home"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon fill="currentColor" points="50,3 61,38 98,38 68,60 79,96 50,74 21,96 32,60 2,38 39,38"/></svg></a></div>
+    <div><a class="star" href="#/index" aria-label="Index"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon fill="currentColor" points="50,3 61,38 98,38 68,60 79,96 50,74 21,96 32,60 2,38 39,38"/></svg></a></div>
     <div><a href="#/portfolio">Portfolio</a></div>
     <div><a href="#/contact">Contact</a><span class="contact-lines">${contact}</span></div>`;
 
@@ -215,7 +215,7 @@ body.is-overview .gfoot{z-index:70;background:none}
   }
 
   function home() {
-    setPath([["portfolio", "#/"]]);
+    setPath([["portfolio", "#/index"]]);
     document.title = S.nameZh;
     $main.innerHTML = `<ul class="list">${S.entries.map(line).join("")}</ul>`;
 
@@ -234,7 +234,7 @@ body.is-overview .gfoot{z-index:70;background:none}
 
   function overview() {
     setPath([["overview", "#/portfolio"]]);
-    document.title = `Overview – ${S.nameZh}`;
+    document.title = location.hash.length > 2 ? `Overview – ${S.nameZh}` : S.nameZh;
     document.body.classList.add("is-series", "is-overview");
     document.documentElement.classList.add("inv");
     mindMap();
@@ -254,16 +254,16 @@ body.is-overview .gfoot{z-index:70;background:none}
       current.push(src); names.push(fileName(e, i));
     }));
     const edges = [], has = new Set();
-    const tie = (a, b, len) => { const key = a < b ? a + "-" + b : b + "-" + a; if (a === b || has.has(key)) return; has.add(key); edges.push({ a, b, len, k: len > 120 ? 0.0012 : 0.006 }); };
+    const tie = (a, b, len) => { const key = a < b ? a + "-" + b : b + "-" + a; if (a === b || has.has(key)) return; has.add(key); edges.push({ a, b, len, k: len > 200 ? 0.0012 : 0.006 }); };
     nodes.forEach((n, i) => { const nx = nodes[i + 1], n2 = nodes[i + 2];
-      if (nx && nx.s === n.s) tie(i, i + 1, 62);
-      if (n2 && n2.s === n.s && n.k % 3 === 0) tie(i, i + 2, 90); });
+      if (nx && nx.s === n.s) tie(i, i + 1, 90);
+      if (n2 && n2.s === n.s && n.k % 3 === 0) tie(i, i + 2, 125); });
 
     $gallery.innerHTML =
       `<div class="map" id="map"><svg aria-hidden="true"></svg><div class="zoom"><button type="button" data-z="-1" aria-label="Zoom out">−</button><button type="button" data-z="1" aria-label="Zoom in">+</button></div>` +
       S.entries.map((e, si) => `<span class="lab" data-s="${si}">(${si + 1}) ${esc(e.sub || e.title)}</span>`).join("") +
       current.map((src, i) => `<button type="button" class="node" data-i="${i}" style="--nw:calc(var(--nb) * ${nodes[i].sz.toFixed(2)})" aria-label="${esc(names[i])}"><img src="${thumbSrc(src)}" alt="${esc(names[i])}" width="480" height="320" decoding="async"></button>`).join("") +
-      `</div><div class="gfoot"><span>Catalogued works, ${current.length} images</span><a href="#/">(Back)</a><span class="r">Overview</span></div>`;
+      `</div><div class="gfoot"><span>Catalogued works, ${current.length} images</span><a href="#/index">(Back)</a><span class="r">Overview</span></div>`;
     const map = document.getElementById("map"), svg = map.querySelector("svg");
     const btns = [...map.querySelectorAll(".node")], labs = [...map.querySelectorAll(".lab")];
     const NS = "http://www.w3.org/2000/svg";
@@ -290,7 +290,7 @@ body.is-overview .gfoot{z-index:70;background:none}
         nodes.forEach((m, j) => { if (m.s === n.s || !m.sig) return;
           let d = 0; for (let c = 0; c < 12; c++) d += (n.sig[c] - m.sig[c]) ** 2;
           if (d < bd) { bd = d; best = j; } });
-        if (best >= 0) { const before = edges.length; tie(i, best, 230); if (edges.length > before) edges[edges.length - 1].el = addLine(); }
+        if (best >= 0) { const before = edges.length; tie(i, best, 290); if (edges.length > before) edges[edges.length - 1].el = addLine(); }
       });
     };
     btns.forEach((b, i) => { const img = b.querySelector("img");
@@ -329,13 +329,13 @@ body.is-overview .gfoot{z-index:70;background:none}
       requestAnimationFrame(tick);
       if (lbIndex >= 0) return;                       // hold still while a photo is open
       t += 0.016;
-      const small = W < 640, R = small ? 110 : 170, rep = small ? 700 : 1500;
+      const small = W < 640, R = small ? 110 : 170, rep = small ? 1100 : 2600;
       // forces: push apart, pull along lines, keep each series near its spot, drift like liquid
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
         for (let j = i + 1; j < nodes.length; j++) {
           const m = nodes[j]; let dx = n.x - m.x, dy = n.y - m.y; let d2 = dx * dx + dy * dy || 1;
-          if (d2 > 60000) continue;
+          if (d2 > 90000) continue;
           const f = rep * (n.sz + m.sz) * 0.5 / d2 / Math.sqrt(d2); n.vx += dx * f; n.vy += dy * f; m.vx -= dx * f; m.vy -= dy * f;
         }
         const a = anchor(n.s);
@@ -346,7 +346,10 @@ body.is-overview .gfoot{z-index:70;background:none}
         const dx = m.x - n.x, dy = m.y - n.y, d = Math.hypot(dx, dy) || 1, f = (d - (small ? len * 0.6 : len)) * k;
         n.vx += dx / d * f; n.vy += dy / d * f; m.vx -= dx / d * f; m.vy -= dy / d * f; });
       nodes.forEach(n => { n.vx *= 0.9; n.vy *= 0.9; n.x += n.vx; n.y += n.vy;
-        n.x = Math.max(30, Math.min(W - 30, n.x)); n.y = Math.max(small ? 120 : 150, Math.min(H - 50, n.y)); });
+        // no hard walls: a gentle pull back toward the middle when a photo drifts far out, so nothing lines up along an edge
+        const top = small ? 110 : 130, cxm = W / 2, cym = (H + top) / 2;
+        n.vx += (cxm - n.x) * (small ? 0.002 : 0.0006); n.vy += (cym - n.y) * 0.0009;
+        if (n.y < top) n.vy += (top - n.y) * 0.003; });
       // lens on the shown positions
       Zc += (Z - Zc) * 0.15; if (Math.abs(Z - Zc) < 0.001) Zc = Z;
       nodes.forEach((n, i) => {
@@ -386,7 +389,7 @@ body.is-overview .gfoot{z-index:70;background:none}
   }
 
   function series(e) {
-    setPath([["portfolio", "#/"], [e.title, "#/" + e.slug]]);
+    setPath([["portfolio", "#/index"], [e.title, "#/" + e.slug]]);
     document.title = `${e.title} – ${S.nameZh}`;
     document.body.classList.add("is-series");
     document.documentElement.classList.add("inv");
@@ -398,7 +401,7 @@ body.is-overview .gfoot{z-index:70;background:none}
     const info = [e.sub, e.details, current.length ? `${current.length} photos` : "", e.uploaded ? `uploaded ${e.uploaded}` : ""].filter(Boolean).map(esc).join(", ");
     $gallery.innerHTML =
       `<div class="strip" id="strip">${items}</div>
-       <div class="gfoot"><span>${esc(e.title)}</span><a href="#/">(Back)</a><span class="r">${info}</span></div>`;
+       <div class="gfoot"><span>${esc(e.title)}</span><a href="#/index">(Back)</a><span class="r">${info}</span></div>`;
     const strip = document.getElementById("strip");
     // start in the middle of the strip, so you can swipe left and right
     let touched = false;
@@ -490,7 +493,9 @@ body.is-overview .gfoot{z-index:70;background:none}
     $gallery.innerHTML = "";
     closeLb();
     const slug = location.hash.replace(/^#\/?/, "");
-    if (!slug) return home();
+    // the site opens with the mind map; the star / "index" shows the link list
+    if (!slug || slug === "portfolio") { overview(); window.scrollTo(0, 0); return; }
+    if (slug === "index") return home();
     if (slug === "contact") return contactPage();
     if (slug === "portfolio") { overview(); window.scrollTo(0, 0); return; }
     const e = S.entries.find(x => x.slug === slug);
