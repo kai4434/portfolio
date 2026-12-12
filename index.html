@@ -120,7 +120,7 @@ body.has-overview .gallery{margin-top:140px}
 .grid img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;background:#f4f4f4}
 /* overview as a floating mind map: photos as nodes, lines for their connections, bubble lens under the mouse */
 /* the map fills the whole window behind the header and footer, so it never shows an edge */
-.map{position:fixed;inset:0;z-index:0;overflow:hidden;touch-action:pan-y}
+.map{position:fixed;inset:0;z-index:0;overflow:hidden;touch-action:none}
 body.is-overview .path,body.is-overview .top{position:relative;z-index:70}
 body.is-overview .gfoot{z-index:70;background:none}
 .map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -272,12 +272,14 @@ body.is-overview .gfoot{z-index:70;background:none}
 
     // start: each series around its own spot on a wave across the screen
     let W = map.clientWidth, H = map.clientHeight;
+    const world = () => [W, H];
+    let [WW, WH] = world();
     const nS = S.entries.length;
     const anchor = si => { const q = nS > 1 ? si / (nS - 1) : 0.5, side = si % 2 ? 1 : -1;
-      return H > W * 1.2 ? { x: W * (0.5 + side * 0.2), y: 170 + (H - 250) * q }          // phone upright: groups go down the screen
-                         : { x: W * (0.12 + 0.76 * q), y: 100 + (H - 100) * (0.5 + side * 0.2) }; };
+      return WH > WW * 1.2 ? { x: WW * (0.5 + side * 0.2), y: 170 + (WH - 250) * q }          // phone upright: groups go down the screen
+                         : { x: WW * (0.12 + 0.76 * q), y: 100 + (WH - 100) * (0.5 + side * 0.2) }; };
     nodes.forEach(n => { const a = anchor(n.s); n.x = a.x + (Math.random() - 0.5) * 120; n.y = a.y + (Math.random() - 0.5) * 120; });
-    addEventListener("resize", () => { W = map.clientWidth; H = map.clientHeight; });
+    addEventListener("resize", () => { W = map.clientWidth; H = map.clientHeight; [WW, WH] = world(); });
 
     // look of each photo: average colour of 4 quarters (once the small picture has loaded)
     const cv = document.createElement("canvas"); cv.width = cv.height = 2;
@@ -305,21 +307,22 @@ body.is-overview .gfoot{z-index:70;background:none}
     map.addEventListener("pointermove", ev => { const r = map.getBoundingClientRect(); mx = ev.clientX - r.left; my = ev.clientY - r.top; });
     map.addEventListener("pointerleave", () => { mx = my = -1e4; });
     // zoom with + / −: Z is the target, Zc follows it smoothly; (vx, vy) = map point in the middle of the view
-    const STEPS = [0.5, 0.7, 1, 1.5, 2.25, 3.4, 5];
-    let zi = 2, Z = 1, Zc = 1, vx = W / 2, vy = H / 2;
+    const STEPS = [0.5, 0.7, 1, 1.25, 1.5, 2.25, 3.4, 5];
+    // phones start 25 % closer, so you can swipe around right away
+    let zi = W < 640 ? 3 : 2, Z = STEPS[zi], Zc = Z, vx = WW / 2, vy = WH / 2;
 
     const setZoom = d => { zi = Math.max(0, Math.min(STEPS.length - 1, zi + d)); Z = STEPS[zi];
-      map.classList.toggle("grab", Z > 1); map.style.touchAction = Z > 1 ? "none" : "";
-      if (Z <= 1) { vx = W / 2; vy = H / 2; } };
+      
+      if (Z <= 1 && WW === W) { vx = W / 2; vy = H / 2; } };
     map.querySelector(".zoom").addEventListener("click", ev => { const b = ev.target.closest("button[data-z]"); if (b) { ev.stopPropagation(); setZoom(+b.dataset.z); } });
     // drag the map to move around when zoomed in
     let drag = null, moved = false;
     map.addEventListener("pointerdown", ev => { if (ev.target.closest(".zoom")) return; drag = { x: ev.clientX, y: ev.clientY, vx, vy }; moved = false; });
-    addEventListener("pointermove", ev => { if (!drag || Z <= 1) return;
+    addEventListener("pointermove", ev => { if (!drag) return;
       const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
       if (!moved && Math.hypot(dx, dy) < 5) return;
       moved = true; map.classList.add("grabbing"); mx = my = -1e4;
-      vx = Math.max(0, Math.min(W, drag.vx - dx / Zc)); vy = Math.max(0, Math.min(H, drag.vy - dy / Zc)); });
+      vx = Math.max(W / 2 / Zc * 0.3, Math.min(WW - W / 2 / Zc * 0.3, drag.vx - dx / Zc)); vy = Math.max(0, Math.min(WH, drag.vy - dy / Zc)); });
     addEventListener("pointerup", () => { drag = null; map.classList.remove("grabbing"); });
     map.addEventListener("click", ev => { if (moved) { moved = false; return; } const b = ev.target.closest("button[data-i]"); if (b) openLb(+b.dataset.i, true); });
 
@@ -347,7 +350,7 @@ body.is-overview .gfoot{z-index:70;background:none}
         n.vx += dx / d * f; n.vy += dy / d * f; m.vx -= dx / d * f; m.vy -= dy / d * f; });
       nodes.forEach(n => { n.vx *= 0.9; n.vy *= 0.9; n.x += n.vx; n.y += n.vy;
         // no hard walls: a gentle pull back toward the middle when a photo drifts far out, so nothing lines up along an edge
-        const top = small ? 110 : 130, cxm = W / 2, cym = (H + top) / 2;
+        const top = small ? 110 : 130, cxm = WW / 2, cym = (WH + top) / 2;
         n.vx += (cxm - n.x) * (small ? 0.002 : 0.0006); n.vy += (cym - n.y) * 0.0009;
         if (n.y < top) n.vy += (top - n.y) * 0.003; });
       // lens on the shown positions
