@@ -35,6 +35,7 @@ window.SITE = {
   name: "Kai Zhao",
   nameZh: "赵凯",
   domain: "kaizhao.xyz",
+  allBlue: false,                      // true = ganze Seite blau, false = nur Serien blau
   email: "k.kaizhaoo@gmail.com",
   instagram: "_kaizhao_",               // ohne @  –  "" zum Ausblenden
 
@@ -50,9 +51,11 @@ window.SITE = {
 </script>
 
 <style>
-:root{ --blue:#2a00ff; --black:#000; --font:"Helvetica Neue",Helvetica,Arial,sans-serif; }
+:root{ --blue:#2a00ff; --black:#000; --bg:#fff; --font:"Helvetica Neue",Helvetica,Arial,sans-serif; }
 *{box-sizing:border-box}
-html{background:#fff;color:var(--black);-webkit-text-size-adjust:100%}
+html{background:var(--bg);color:var(--black);-webkit-text-size-adjust:100%}
+/* series pages: blue and white swapped (blue page, white text) */
+html.inv{--bg:#2a00ff;--blue:#fff;--black:#fff}
 body{margin:0;padding:14px 18px 80px;font-family:var(--font)}
 a{color:var(--blue);text-decoration:none}
 a:hover{text-decoration:underline}
@@ -101,7 +104,7 @@ body.is-series .gallery{display:flex;flex-direction:column;justify-content:cente
 .strip img{display:block;height:clamp(140px,24vh,260px);width:auto}
 .ph{flex:none;height:clamp(140px,24vh,260px);aspect-ratio:3/2;background:#e9e9e9;display:flex;align-items:flex-end;padding:8px 10px;font-size:11px;color:#777}
 .gfoot{position:fixed;left:18px;right:18px;bottom:12px;display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:end;
-  font-size:10px;line-height:1.3;letter-spacing:.04em;text-transform:uppercase;color:var(--black);background:#fff}
+  font-size:10px;line-height:1.3;letter-spacing:.04em;text-transform:uppercase;color:var(--black);background:var(--bg)}
 .gfoot .r{text-align:right}
 /* overview (Portfolio): every photo as a small tile with its file name above, like a contact sheet */
 body.is-overview .gallery,body.has-overview .gallery{display:block;min-height:0}
@@ -112,8 +115,15 @@ body.has-overview .gallery{margin-top:140px}
 .grid button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;text-align:left;font:inherit;color:inherit}
 .grid .fn{display:block;margin-bottom:8px;font-size:9px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grid img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:contain;background:#f4f4f4}
+/* overview as a floating mind map: photos as nodes, lines for their connections, bubble lens under the mouse */
+.map{position:relative;height:calc(100vh - 170px);height:calc(100svh - 170px);margin:28px -18px 0;overflow:hidden;touch-action:pan-y}
+.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.map line{stroke:currentColor;stroke-width:.6;opacity:.55}
+.map .node{position:absolute;left:0;top:0;width:var(--nw,46px);padding:0;border:0;background:none;cursor:zoom-in;transform-origin:50% 50%;will-change:transform}
+.map .node img{display:block;width:100%;height:auto}
+.map .lab{position:absolute;left:0;top:0;font-size:11px;letter-spacing:.02em;white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%)}
 /* big view when a photo is clicked */
-.lb{position:fixed;inset:0;z-index:10;background:#fff;display:none;align-items:center;justify-content:center;cursor:zoom-out}
+.lb{position:fixed;inset:0;z-index:10;background:var(--bg);color:var(--black);display:none;align-items:center;justify-content:center;cursor:zoom-out}
 .lb.on{display:flex}
 .lb img{max-width:92vw;max-height:86vh;width:auto;height:auto;transform-origin:0 0;will-change:transform}
 .lb .cap{position:fixed;left:18px;bottom:12px;font-size:10px;letter-spacing:.04em;text-transform:uppercase}
@@ -136,6 +146,9 @@ body.has-overview .gallery{margin-top:140px}
   .gfoot{left:14px;right:14px;grid-template-columns:1fr auto;}
   .gfoot .r{grid-column:1 / -1;text-align:left}
   .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 10px;margin-top:40px}
+  .map{margin:20px -14px 0;height:calc(100svh - 150px)}
+  .map .node{--nw:30px}
+  .map .lab{font-size:9px}
 }
 </style>
 </head>
@@ -212,7 +225,111 @@ body.has-overview .gallery{margin-top:140px}
     setPath([["overview", "#/portfolio"]]);
     document.title = `Overview – ${S.nameZh}`;
     document.body.classList.add("is-series", "is-overview");
-    fillOverview(true);
+    document.documentElement.classList.add("inv");
+    mindMap();
+  }
+
+  // Portfolio: every photo floats as a node of a liquid mind map.
+  // Connections: photos of one series are chained in order (with a few cross ties),
+  // and every photo is tied to the photo from another series that looks most alike (colour + light).
+  function mindMap() {
+    current = []; names = [];
+    const nodes = [];
+    S.entries.forEach((e, si) => photosOf(e).forEach((src, i) => {
+      nodes.push({ s: si, k: i, x: 0, y: 0, vx: 0, vy: 0, ph: Math.random() * 6.28, sig: null });
+      current.push(src); names.push(fileName(e, i));
+    }));
+    const edges = [], has = new Set();
+    const tie = (a, b, len) => { const key = a < b ? a + "-" + b : b + "-" + a; if (a === b || has.has(key)) return; has.add(key); edges.push({ a, b, len, k: len > 120 ? 0.0012 : 0.006 }); };
+    nodes.forEach((n, i) => { const nx = nodes[i + 1], n2 = nodes[i + 2];
+      if (nx && nx.s === n.s) tie(i, i + 1, 62);
+      if (n2 && n2.s === n.s && n.k % 3 === 0) tie(i, i + 2, 90); });
+
+    $gallery.innerHTML =
+      `<div class="map" id="map"><svg aria-hidden="true"></svg>` +
+      S.entries.map((e, si) => `<span class="lab" data-s="${si}">(${si + 1}) ${esc(e.sub || e.title)}</span>`).join("") +
+      current.map((src, i) => `<button type="button" class="node" data-i="${i}" aria-label="${esc(names[i])}"><img src="${thumbSrc(src)}" alt="${esc(names[i])}" width="480" height="320" decoding="async"></button>`).join("") +
+      `</div><div class="gfoot"><span>Catalogued works, ${current.length} images</span><a href="#/">(Back)</a><span class="r">Overview</span></div>`;
+    const map = document.getElementById("map"), svg = map.querySelector("svg");
+    const btns = [...map.querySelectorAll(".node")], labs = [...map.querySelectorAll(".lab")];
+    const NS = "http://www.w3.org/2000/svg";
+    const addLine = () => { const l = document.createElementNS(NS, "line"); svg.appendChild(l); return l; };
+    edges.forEach(ed => ed.el = addLine());
+
+    // start: each series around its own spot on a wave across the screen
+    let W = map.clientWidth, H = map.clientHeight;
+    const nS = S.entries.length;
+    const anchor = si => ({ x: W * (0.12 + 0.76 * (nS > 1 ? si / (nS - 1) : 0.5)), y: H * (0.5 + (si % 2 ? 0.2 : -0.2)) });
+    nodes.forEach(n => { const a = anchor(n.s); n.x = a.x + (Math.random() - 0.5) * 120; n.y = a.y + (Math.random() - 0.5) * 120; });
+    addEventListener("resize", () => { W = map.clientWidth; H = map.clientHeight; });
+
+    // look of each photo: average colour of 4 quarters (once the small picture has loaded)
+    const cv = document.createElement("canvas"); cv.width = cv.height = 2;
+    const cx = cv.getContext("2d", { willReadFrequently: true });
+    let loaded = 0;
+    const link = () => {
+      nodes.forEach((n, i) => {
+        if (!n.sig) return;
+        let best = -1, bd = Infinity;
+        nodes.forEach((m, j) => { if (m.s === n.s || !m.sig) return;
+          let d = 0; for (let c = 0; c < 12; c++) d += (n.sig[c] - m.sig[c]) ** 2;
+          if (d < bd) { bd = d; best = j; } });
+        if (best >= 0) { const before = edges.length; tie(i, best, 230); if (edges.length > before) edges[edges.length - 1].el = addLine(); }
+      });
+    };
+    btns.forEach((b, i) => { const img = b.querySelector("img");
+      const read = () => { try { cx.drawImage(img, 0, 0, 2, 2); nodes[i].sig = [...cx.getImageData(0, 0, 2, 2).data].filter((_, c) => c % 4 !== 3); } catch (_) {}
+        if (++loaded === nodes.length) link(); };
+      if (img.complete && img.naturalWidth) read(); else { img.addEventListener("load", read, { once: true }); img.addEventListener("error", () => { if (++loaded === nodes.length) link(); }, { once: true }); }
+    });
+    setTimeout(() => { if (loaded < nodes.length) { loaded = nodes.length; link(); } }, 6000);
+
+    // bubble lens: photos near the pointer grow and spread apart (fisheye)
+    let mx = -1e4, my = -1e4, lens = 0;
+    map.addEventListener("pointermove", ev => { const r = map.getBoundingClientRect(); mx = ev.clientX - r.left; my = ev.clientY - r.top; });
+    map.addEventListener("pointerleave", () => { mx = my = -1e4; });
+    map.addEventListener("click", ev => { const b = ev.target.closest("button[data-i]"); if (b) openLb(+b.dataset.i, true); });
+
+    let t = 0;
+    const tick = () => {
+      if (!map.isConnected) return;
+      requestAnimationFrame(tick);
+      if (lbIndex >= 0) return;                       // hold still while a photo is open
+      t += 0.016;
+      const small = W < 640, R = small ? 110 : 170, rep = small ? 700 : 1500;
+      // forces: push apart, pull along lines, keep each series near its spot, drift like liquid
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i];
+        for (let j = i + 1; j < nodes.length; j++) {
+          const m = nodes[j]; let dx = n.x - m.x, dy = n.y - m.y; let d2 = dx * dx + dy * dy || 1;
+          if (d2 > 60000) continue;
+          const f = rep / d2 / Math.sqrt(d2); n.vx += dx * f; n.vy += dy * f; m.vx -= dx * f; m.vy -= dy * f;
+        }
+        const a = anchor(n.s);
+        n.vx += (a.x - n.x) * 0.004 + Math.sin(t * 0.7 + n.ph) * 0.05;
+        n.vy += (a.y - n.y) * 0.004 + Math.cos(t * 0.6 + n.ph * 1.3) * 0.05;
+      }
+      edges.forEach(({ a, b, len, k }) => { const n = nodes[a], m = nodes[b];
+        const dx = m.x - n.x, dy = m.y - n.y, d = Math.hypot(dx, dy) || 1, f = (d - (small ? len * 0.6 : len)) * k;
+        n.vx += dx / d * f; n.vy += dy / d * f; m.vx -= dx / d * f; m.vy -= dy / d * f; });
+      nodes.forEach(n => { n.vx *= 0.9; n.vy *= 0.9; n.x += n.vx; n.y += n.vy;
+        n.x = Math.max(30, Math.min(W - 30, n.x)); n.y = Math.max(24, Math.min(H - 24, n.y)); });
+      // lens on the shown positions
+      nodes.forEach((n, i) => {
+        let dx = n.x - mx, dy = n.y - my, d = Math.hypot(dx, dy), s = 1, px = n.x, py = n.y;
+        if (d < R) { const u = d / R, nd = R * 3 * u / (2 * u + 1); s = 1 + 2.4 * (1 - u) * (1 - u);
+          px = mx + (d ? dx / d * nd : 0); py = my + (d ? dy / d * nd : 0); }
+        n.px = px; n.py = py;
+        const st = btns[i].style; st.transform = `translate(${px}px,${py}px) translate(-50%,-50%) scale(${s.toFixed(3)})`; st.zIndex = s > 1.05 ? Math.round(s * 10) : "";
+      });
+      edges.forEach(({ a, b, el }) => { const n = nodes[a], m = nodes[b];
+        el.setAttribute("x1", n.px.toFixed(1)); el.setAttribute("y1", n.py.toFixed(1)); el.setAttribute("x2", m.px.toFixed(1)); el.setAttribute("y2", m.py.toFixed(1)); });
+      // series names float with their group, a little outside it
+      labs.forEach((l, si) => { let sx = 0, sy = 0, c = 0; nodes.forEach(n => { if (n.s === si) { sx += n.px; sy += n.py; c++; } });
+        if (!c) return; sx /= c; sy /= c; const oy = sy < H / 2 ? -1 : 1;
+        l.style.transform = `translate(${sx.toFixed(1)}px,${(sy + oy * (small ? 60 : 95)).toFixed(1)}px) translate(-50%,-50%)`; });
+    };
+    tick();
   }
   // all photos as a contact sheet; also shown below the link list on the start page
   function fillOverview(withFoot) {
@@ -237,6 +354,7 @@ body.has-overview .gallery{margin-top:140px}
     setPath([["portfolio", "#/"], [e.title, "#/" + e.slug]]);
     document.title = `${e.title} – ${S.nameZh}`;
     document.body.classList.add("is-series");
+    document.documentElement.classList.add("inv");
     current = photosOf(e);
     names = current.map((_, i) => fileName(e, i));
     const items = current.map((src, i) =>
@@ -333,6 +451,7 @@ body.has-overview .gallery{margin-top:140px}
 
   function route() {
     document.body.classList.remove("is-series", "is-overview", "has-overview");
+    document.documentElement.classList.toggle("inv", S.allBlue === true); // allBlue: whole site blue/white swapped
     $gallery.innerHTML = "";
     closeLb();
     const slug = location.hash.replace(/^#\/?/, "");
